@@ -246,7 +246,7 @@ add_table(slide, ["检查项", "结果"], [
     ["testDebugUnitTest", "2 tests passed"],
     ["APK", "MiCodeNotes-debug.apk（约 1.7 MB）"],
 ], 6.8, 1.7, 5.9, 2.4, [3.0, 2.6])
-add_note(slide, "已在 Android 34 模拟器验证启动/编辑/菜单/复制；AI 真实网络调用仍需有效 Key 补测。")
+add_note(slide, "已在 Android 34 模拟器验证启动/编辑/菜单/复制；AI 摘要已真实返回中文摘要。")
 add_footer(slide, "8")
 
 # 9 测试与质量
@@ -264,7 +264,7 @@ add_table(slide, ["优先级", "下一步"], [
     ["P1", "targetSdk 升级、补 exported、处理泄漏"],
     ["P2", "apply()、Locale、RTL/无障碍"],
 ], 6.9, 1.7, 5.8, 2.8, [1.7, 4.0])
-add_note(slide, "构建、单元测试与模拟器复制已验证；AI 摘要真实网络调用未完成。")
+add_note(slide, "构建、单元测试、模拟器复制与 AI 摘要均已验证；后续补更多机型。")
 add_footer(slide, "9")
 
 # 10 分支与贡献

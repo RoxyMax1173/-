@@ -312,16 +312,17 @@ table(doc, ["检查项", "命令/方式", "结果"], [
     ["单元测试", "gradlew testDebugUnitTest", "2 个测试通过（LlmSummaryClientTest）"],
     ["Lint", "gradlew lintDebug", "183 个问题；维护相关 NewApi 已通过 minSdk 21 处理，DuplicatePlatformClasses 仍保留并记录"],
     ["代码审查", "交叉阅读 + diff", "AI 请求不在主线程；Key 不进入仓库；复制功能无网络依赖"],
-    ["模拟器", "Android 34 x86_64 AVD", "安装启动、编辑、菜单、复制便签已人工验证"],
+    ["模拟器", "Android 34 x86_64 AVD", "安装启动、编辑、菜单、复制便签、AI 摘要已人工验证"],
 ], widths=[3.0, 6.0, 7.0])
 p(doc, "单元测试覆盖点：")
 bullet(doc, "buildPrompt 保留原始便签文本，不丢失用户内容。")
 bullet(doc, "buildPrompt 保留换行，避免多行便签被压成一行。")
 p(doc, "UI 验证：已在 Android 34 x86_64 模拟器（NotesTest）安装并启动应用，进入编辑页输入测试便签，"
-       "通过菜单执行 Copy note；系统键盘的剪贴板建议显示便签正文，说明复制功能生效。"
-       "AI summary 菜单可见，但真实网络摘要调用尚未在模拟器上完成，需要在有有效 Key 和网络的环境下补测，"
-       "报告不把该调用写成已通过。")
+       "通过菜单执行 Copy note，系统键盘的剪贴板建议显示便签正文；"
+       "随后点击 AI summary，输入 “I have an apple.”，模型返回中文摘要 “我有一个苹果。”，"
+       "对话框显示正常，说明真实网络调用、JSON 解析和 UI 回调均已打通。")
 image(doc, "device_copy.png", 7.2, "图 5  模拟器中的编辑页与复制后的剪贴板建议（脱敏测试文本）")
+image(doc, "device_ai3.png", 7.2, "图 6  AI summary 真实网络调用返回中文摘要")
 
 h(doc, "3.4 维护后的实现原则", 2)
 p(doc, "AI 摘要的调用链如下：")
