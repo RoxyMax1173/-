@@ -7,3 +7,8 @@ project.properties
 .settings/
 .classpath
 .project
+
+# Gradle build output
+build/
+.gradle/
+local.properties
