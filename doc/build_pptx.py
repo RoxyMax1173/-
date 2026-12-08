@@ -191,8 +191,8 @@ add_table(slide, ["编号", "类型", "内容", "结果"], [
     ["M-02", "新增功能", "AI 摘要（DeepSeek）", "构建/单测通过"],
     ["M-03", "新增功能", "一键复制便签正文", "构建通过"],
 ], 0.6, 1.55, 12.1, 2.2, [1.0, 1.6, 7.0, 2.5])
-add_image(slide, "maintenance.png", 0.6, 3.95, 9.0)
-add_bullets(slide, 9.8, 3.95, 2.9, 2.6, [
+add_image(slide, "maintenance.png", 0.6, 3.95, 6.4)
+add_bullets(slide, 7.25, 3.95, 5.4, 2.6, [
     "Key 不入库",
     "网络不在主线程",
     "最小改动、可回滚",
@@ -246,7 +246,7 @@ add_table(slide, ["检查项", "结果"], [
     ["testDebugUnitTest", "2 tests passed"],
     ["APK", "MiCodeNotes-debug.apk（约 1.7 MB）"],
 ], 6.8, 1.7, 5.9, 2.4, [3.0, 2.6])
-add_note(slide, "未做真机/模拟器 UI 点击验证：本机没有 AVD；报告中已把该验证列为待办。")
+add_note(slide, "已在 Android 34 模拟器验证启动/编辑/菜单/复制；AI 真实网络调用仍需有效 Key 补测。")
 add_footer(slide, "8")
 
 # 9 测试与质量
@@ -264,7 +264,7 @@ add_table(slide, ["优先级", "下一步"], [
     ["P1", "targetSdk 升级、补 exported、处理泄漏"],
     ["P2", "apply()、Locale、RTL/无障碍"],
 ], 6.9, 1.7, 5.8, 2.8, [1.7, 4.0])
-add_note(slide, "测试结果来自实际命令；真机 UI 验证未完成，不写成已完成。")
+add_note(slide, "构建、单元测试与模拟器复制已验证；AI 摘要真实网络调用未完成。")
 add_footer(slide, "9")
 
 # 10 分支与贡献
@@ -300,3 +300,4 @@ add_footer(slide, "11")
 
 prs.save(OUT)
 print("PPT_OK")
+
