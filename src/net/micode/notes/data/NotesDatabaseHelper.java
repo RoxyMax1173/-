@@ -27,6 +27,10 @@ import net.micode.notes.data.Notes.DataConstants;
 import net.micode.notes.data.Notes.NoteColumns;
 
 
+/**
+ * SQLite 建库/升级入口：维护 note 与 data 两张表，DB_VERSION 变更时在 onUpgrade 中迁移。
+ * 数据库列名统一定义在 Notes.NoteColumns / DataColumns，避免调用方硬编码。
+ */
 public class NotesDatabaseHelper extends SQLiteOpenHelper {
     private static final String DB_NAME = "note.db";
 

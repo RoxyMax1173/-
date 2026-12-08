@@ -10,7 +10,7 @@ android {
 
     defaultConfig {
         applicationId 'net.micode.notes'
-        minSdk 14
+        minSdk 21
         targetSdk 28
         versionCode 1
         versionName '0.1'
@@ -53,3 +53,4 @@ dependencies {
     implementation 'org.apache.httpcomponents:httpclient:4.5.14'
     testImplementation 'junit:junit:4.13.2'
 }
+

@@ -32,6 +32,10 @@ import net.micode.notes.data.Notes.TextNote;
 import net.micode.notes.tool.ResourceParser.NoteBgResources;
 
 
+/**
+ * 编辑页的便签状态容器：缓存当前便签、正文、模式和提醒，并负责向 ContentProvider 保存/加载。
+ * 该类不是线程安全的，调用方应保证在 UI 线程或明确的单线程上下文中使用。
+ */
 public class WorkingNote {
     // Note for the working note
     private Note mNote;

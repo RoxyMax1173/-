@@ -35,6 +35,10 @@ import java.util.ArrayList;
 import java.util.HashSet;
 
 
+/**
+ * 数据工具类：批量删除、查询便签/文件夹、处理桌面小部件属性等静态方法。
+ * 方法大多直接接收 ContentResolver，便于在 Activity/Service 中复用，也便于单元测试替换。
+ */
 public class DataUtils {
     public static final String TAG = "DataUtils";
     public static boolean batchDeleteNotes(ContentResolver resolver, HashSet<Long> ids) {

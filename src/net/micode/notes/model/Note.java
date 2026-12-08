@@ -34,6 +34,10 @@ import net.micode.notes.data.Notes.TextNote;
 import java.util.ArrayList;
 
 
+/**
+ * 单条便签的数据模型：保存字段差异值（ContentValues）和正文数据，
+ * 通过 ContentProviderOperation 批量提交，减少多次数据库往返。
+ */
 public class Note {
     private ContentValues mNoteDiffValues;
     private NoteData mNoteData;
