@@ -23,6 +23,8 @@ import android.app.PendingIntent;
 import android.app.SearchManager;
 import android.appwidget.AppWidgetManager;
 import android.content.ContentUris;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -58,6 +60,7 @@ import net.micode.notes.data.Notes.TextNote;
 import net.micode.notes.model.WorkingNote;
 import net.micode.notes.model.WorkingNote.NoteSettingChangedListener;
 import net.micode.notes.tool.DataUtils;
+import net.micode.notes.tool.LlmSummaryClient;
 import net.micode.notes.tool.ResourceParser;
 import net.micode.notes.tool.ResourceParser.TextAppearanceResources;
 import net.micode.notes.ui.DateTimePickerDialog.OnDateTimeSetListener;
@@ -547,6 +550,12 @@ public class NoteEditActivity extends Activity implements OnClickListener,
             case R.id.menu_delete_remind:
                 mWorkingNote.setAlertDate(0, false);
                 break;
+            case R.id.menu_ai_summary:
+                requestAiSummary();
+                break;
+            case R.id.menu_copy_note:
+                copyNoteToClipboard();
+                break;
             default:
                 break;
         }
@@ -780,6 +789,61 @@ public class NoteEditActivity extends Activity implements OnClickListener,
             mEditTextList.setVisibility(View.GONE);
             mNoteEditor.setVisibility(View.VISIBLE);
         }
+    }
+
+    private void copyNoteToClipboard() {
+        getWorkingText();
+        String content = mWorkingNote.getContent();
+        if (TextUtils.isEmpty(content) || content.trim().isEmpty()) {
+            Toast.makeText(this, R.string.copy_note_empty, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        manager.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), content));
+        Toast.makeText(this, R.string.copy_note_done, Toast.LENGTH_SHORT).show();
+    }
+
+    private void requestAiSummary() {
+        getWorkingText();
+        final String content = mWorkingNote.getContent();
+        if (TextUtils.isEmpty(content) || content.trim().isEmpty()) {
+            Toast.makeText(this, R.string.ai_summary_empty, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Toast.makeText(this, R.string.ai_summary_loading, Toast.LENGTH_SHORT).show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    final String summary = LlmSummaryClient.summarize(content);
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            new AlertDialog.Builder(NoteEditActivity.this)
+                                    .setTitle(R.string.ai_summary_title)
+                                    .setMessage(summary)
+                                    .setPositiveButton(android.R.string.ok, null)
+                                    .show();
+                        }
+                    });
+                } catch (final Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            String message = e.getMessage();
+                            if (TextUtils.isEmpty(message)) {
+                                message = e.getClass().getSimpleName();
+                            }
+                            new AlertDialog.Builder(NoteEditActivity.this)
+                                    .setTitle(R.string.ai_summary_title)
+                                    .setMessage(getString(R.string.ai_summary_error, message))
+                                    .setPositiveButton(android.R.string.ok, null)
+                                    .show();
+                        }
+                    });
+                }
+            }
+        }).start();
     }
 
     private boolean getWorkingText() {

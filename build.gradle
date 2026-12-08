@@ -2,6 +2,8 @@ plugins {
     id 'com.android.application' version '8.7.3'
 }
 
+def deepseekKey = System.getenv('DEEPSEEK_API_KEY') ?: ''
+
 android {
     namespace 'net.micode.notes'
     compileSdk 34
@@ -12,13 +14,22 @@ android {
         targetSdk 28
         versionCode 1
         versionName '0.1'
+        buildConfigField "String", "DEEPSEEK_API_KEY", "\"${deepseekKey.replace('\\', '\\\\').replace('"', '\\"')}\""
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     sourceSets {
         main {
             manifest.srcFile 'AndroidManifest.xml'
             java.srcDirs = ['src']
+            java.exclude 'test/**'
             res.srcDirs = ['res']
+        }
+        test {
+            java.srcDirs = ['src/test/java']
         }
     }
 
@@ -40,4 +51,5 @@ android {
 
 dependencies {
     implementation 'org.apache.httpcomponents:httpclient:4.5.14'
+    testImplementation 'junit:junit:4.13.2'
 }
