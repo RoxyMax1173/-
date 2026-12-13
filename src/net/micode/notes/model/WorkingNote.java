@@ -32,6 +32,10 @@ import net.micode.notes.data.Notes.TextNote;
 import net.micode.notes.tool.ResourceParser.NoteBgResources;
 
 
+/**
+ * 编辑页的便签状态容器：缓存当前便签、正文、模式和提醒，并负责向 ContentProvider 保存/加载。
+ * 该类不是线程安全的，调用方应保证在 UI 线程或明确的单线程上下文中使用。
+ */
 public class WorkingNote {
     // Note for the working note
     private Note mNote;
@@ -60,6 +64,10 @@ public class WorkingNote {
 
     private boolean mIsDeleted;
 
+    private boolean mPinned;
+
+    private boolean mFavorite;
+
     private NoteSettingChangedListener mNoteSettingStatusListener;
 
     public static final String[] DATA_PROJECTION = new String[] {
@@ -78,7 +86,10 @@ public class WorkingNote {
             NoteColumns.BG_COLOR_ID,
             NoteColumns.WIDGET_ID,
             NoteColumns.WIDGET_TYPE,
-            NoteColumns.MODIFIED_DATE
+            NoteColumns.MODIFIED_DATE,
+            NoteColumns.IS_PINNED,
+            NoteColumns.IS_FAVORITE,
+            NoteColumns.DELETED
     };
 
     private static final int DATA_ID_COLUMN = 0;
@@ -101,6 +112,12 @@ public class WorkingNote {
 
     private static final int NOTE_MODIFIED_DATE_COLUMN = 5;
 
+    private static final int NOTE_IS_PINNED_COLUMN = 6;
+
+    private static final int NOTE_IS_FAVORITE_COLUMN = 7;
+
+    private static final int NOTE_DELETED_COLUMN = 8;
+
     // New note construct
     private WorkingNote(Context context, long folderId) {
         mContext = context;
@@ -110,6 +127,8 @@ public class WorkingNote {
         mNote = new Note();
         mNoteId = 0;
         mIsDeleted = false;
+        mPinned = false;
+        mFavorite = false;
         mMode = 0;
         mWidgetType = Notes.TYPE_WIDGET_INVALIDE;
     }
@@ -137,6 +156,9 @@ public class WorkingNote {
                 mWidgetType = cursor.getInt(NOTE_WIDGET_TYPE_COLUMN);
                 mAlertDate = cursor.getLong(NOTE_ALERTED_DATE_COLUMN);
                 mModifiedDate = cursor.getLong(NOTE_MODIFIED_DATE_COLUMN);
+                mPinned = cursor.getInt(NOTE_IS_PINNED_COLUMN) > 0;
+                mFavorite = cursor.getInt(NOTE_IS_FAVORITE_COLUMN) > 0;
+                mIsDeleted = cursor.getInt(NOTE_DELETED_COLUMN) > 0;
             }
             cursor.close();
         } else {
@@ -340,6 +362,32 @@ public class WorkingNote {
 
     public int getWidgetType() {
         return mWidgetType;
+    }
+
+    public boolean isPinned() {
+        return mPinned;
+    }
+
+    public void setPinned(boolean pinned) {
+        if (mPinned != pinned) {
+            mPinned = pinned;
+            mNote.setNoteValue(NoteColumns.IS_PINNED, pinned ? "1" : "0");
+        }
+    }
+
+    public boolean isFavorite() {
+        return mFavorite;
+    }
+
+    public void setFavorite(boolean favorite) {
+        if (mFavorite != favorite) {
+            mFavorite = favorite;
+            mNote.setNoteValue(NoteColumns.IS_FAVORITE, favorite ? "1" : "0");
+        }
+    }
+
+    public boolean isDeleted() {
+        return mIsDeleted;
     }
 
     public interface NoteSettingChangedListener {

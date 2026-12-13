@@ -115,6 +115,11 @@ public class NotesListActivity extends Activity implements OnClickListener, OnIt
 
     private long mCurrentFolderId;
 
+    private String mSortOrder = NoteColumns.TYPE + " DESC,"
+            + NoteColumns.IS_PINNED + " DESC,"
+            + NoteColumns.IS_FAVORITE + " DESC,"
+            + NoteColumns.MODIFIED_DATE + " DESC";
+
     private ContentResolver mContentResolver;
 
     private ModeCallback mModeCallBack;
@@ -239,8 +244,11 @@ public class NotesListActivity extends Activity implements OnClickListener, OnIt
         public boolean onCreateActionMode(ActionMode mode, Menu menu) {
             getMenuInflater().inflate(R.menu.note_list_options, menu);
             menu.findItem(R.id.delete).setOnMenuItemClickListener(this);
+            menu.findItem(R.id.restore).setOnMenuItemClickListener(this);
+            menu.findItem(R.id.restore).setVisible(mCurrentFolderId == Notes.ID_TRASH_FOLER);
             mMoveMenu = menu.findItem(R.id.move);
-            if (mFocusNoteDataItem.getParentId() == Notes.ID_CALL_RECORD_FOLDER
+            if (mCurrentFolderId == Notes.ID_TRASH_FOLER
+                    || mFocusNoteDataItem.getParentId() == Notes.ID_CALL_RECORD_FOLDER
                     || DataUtils.getUserFolderCount(mContentResolver) == 0) {
                 mMoveMenu.setVisible(false);
             } else {
@@ -299,7 +307,8 @@ public class NotesListActivity extends Activity implements OnClickListener, OnIt
         public void onDestroyActionMode(ActionMode mode) {
             mNotesListAdapter.setChoiceMode(false);
             mNotesListView.setLongClickable(true);
-            mAddNewNote.setVisibility(View.VISIBLE);
+            mAddNewNote.setVisibility(mCurrentFolderId == Notes.ID_TRASH_FOLER
+                    ? View.GONE : View.VISIBLE);
         }
 
         public void finishActionMode() {
@@ -338,6 +347,9 @@ public class NotesListActivity extends Activity implements OnClickListener, OnIt
                     break;
                 case R.id.move:
                     startQueryDestinationFolders();
+                    break;
+                case R.id.restore:
+                    restoreSelectedNotes();
                     break;
                 default:
                     return false;
@@ -414,7 +426,7 @@ public class NotesListActivity extends Activity implements OnClickListener, OnIt
         mBackgroundQueryHandler.startQuery(FOLDER_NOTE_LIST_QUERY_TOKEN, null,
                 Notes.CONTENT_NOTE_URI, NoteItemData.PROJECTION, selection, new String[] {
                     String.valueOf(mCurrentFolderId)
-                }, NoteColumns.TYPE + " DESC," + NoteColumns.MODIFIED_DATE + " DESC");
+                }, mSortOrder);
     }
 
     private final class BackgroundQueryHandler extends AsyncQueryHandler {
@@ -473,16 +485,14 @@ public class NotesListActivity extends Activity implements OnClickListener, OnIt
         new AsyncTask<Void, Void, HashSet<AppWidgetAttribute>>() {
             protected HashSet<AppWidgetAttribute> doInBackground(Void... unused) {
                 HashSet<AppWidgetAttribute> widgets = mNotesListAdapter.getSelectedWidget();
-                if (!isSyncMode()) {
-                    // if not synced, delete notes directly
-                    if (DataUtils.batchDeleteNotes(mContentResolver, mNotesListAdapter
+                if (mCurrentFolderId == Notes.ID_TRASH_FOLER) {
+                    // Permanent delete only from the trash view.
+                    if (!DataUtils.batchDeleteNotes(mContentResolver, mNotesListAdapter
                             .getSelectedItemIds())) {
-                    } else {
                         Log.e(TAG, "Delete notes error, should not happens");
                     }
                 } else {
-                    // in sync mode, we'll move the deleted note into the trash
-                    // folder
+                    // Soft delete: move to the existing trash system folder.
                     if (!DataUtils.batchMoveToFolder(mContentResolver, mNotesListAdapter
                             .getSelectedItemIds(), Notes.ID_TRASH_FOLER)) {
                         Log.e(TAG, "Move notes to trash folder error, should not happens");
@@ -670,6 +680,7 @@ public class NotesListActivity extends Activity implements OnClickListener, OnIt
             case SUB_FOLDER:
                 mCurrentFolderId = Notes.ID_ROOT_FOLDER;
                 mState = ListEditState.NOTE_LIST;
+                mAddNewNote.setVisibility(View.VISIBLE);
                 startAsyncNotesListQuery();
                 mTitleBar.setVisibility(View.GONE);
                 break;
@@ -812,6 +823,12 @@ public class NotesListActivity extends Activity implements OnClickListener, OnIt
             case R.id.menu_search:
                 onSearchRequested();
                 break;
+            case R.id.menu_sort:
+                showSortDialog();
+                break;
+            case R.id.menu_trash:
+                openTrash();
+                break;
             default:
                 break;
         }
@@ -822,6 +839,54 @@ public class NotesListActivity extends Activity implements OnClickListener, OnIt
     public boolean onSearchRequested() {
         startSearch(null, false, null /* appData */, false);
         return true;
+    }
+
+    private void showSortDialog() {
+        final String[] items = new String[] {
+                getString(R.string.sort_modified),
+                getString(R.string.sort_created),
+                getString(R.string.sort_title)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.menu_sort)
+                .setItems(items, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        String pinned = NoteColumns.IS_PINNED + " DESC,"
+                                + NoteColumns.IS_FAVORITE + " DESC,";
+                        if (which == 0) {
+                            mSortOrder = NoteColumns.TYPE + " DESC," + pinned
+                                    + NoteColumns.MODIFIED_DATE + " DESC";
+                        } else if (which == 1) {
+                            mSortOrder = NoteColumns.TYPE + " DESC," + pinned
+                                    + NoteColumns.CREATED_DATE + " DESC";
+                        } else {
+                            mSortOrder = NoteColumns.TYPE + " DESC," + pinned
+                                    + NoteColumns.SNIPPET + " COLLATE NOCASE ASC";
+                        }
+                        startAsyncNotesListQuery();
+                    }
+                })
+                .show();
+    }
+
+    private void openTrash() {
+        mCurrentFolderId = Notes.ID_TRASH_FOLER;
+        mState = ListEditState.SUB_FOLDER;
+        mAddNewNote.setVisibility(View.GONE);
+        mTitleBar.setText(R.string.trash_title);
+        mTitleBar.setVisibility(View.VISIBLE);
+        startAsyncNotesListQuery();
+    }
+
+    private void restoreSelectedNotes() {
+        if (DataUtils.batchMoveToFolder(mContentResolver,
+                mNotesListAdapter.getSelectedItemIds(), Notes.ID_ROOT_FOLDER)) {
+            Toast.makeText(this, getString(R.string.trash_restored,
+                    mNotesListAdapter.getSelectedCount()), Toast.LENGTH_SHORT).show();
+        }
+        mModeCallBack.finishActionMode();
+        startAsyncNotesListQuery();
     }
 
     private void exportNoteToText() {

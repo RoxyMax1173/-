@@ -165,6 +165,18 @@ public class Notes {
          * <P> Type : INTEGER (long) </P>
          */
         public static final String VERSION = "version";
+
+        /** Whether the note is pinned to the top of the list. */
+        public static final String IS_PINNED = "is_pinned";
+
+        /** Whether the note is marked as a favorite. */
+        public static final String IS_FAVORITE = "is_favorite";
+
+        /** Soft-delete flag. Trash notes are hidden from normal queries. */
+        public static final String DELETED = "deleted";
+
+        /** Timestamp when the note was moved to trash. */
+        public static final String DELETED_AT = "deleted_at";
     }
 
     public interface DataColumns {

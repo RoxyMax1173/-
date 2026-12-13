@@ -94,6 +94,11 @@ public class NotesListItem extends LinearLayout {
                 }
             }
         }
+        if (data.isPinned()) {
+            mTitle.setText(context.getString(R.string.note_badge_pinned) + " · " + mTitle.getText());
+        } else if (data.isFavorite()) {
+            mTitle.setText(context.getString(R.string.note_badge_favorite) + " · " + mTitle.getText());
+        }
         mTime.setText(DateUtils.getRelativeTimeSpanString(data.getModifiedDate()));
 
         setBackground(data);

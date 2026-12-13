@@ -41,7 +41,7 @@
     <!-- notes list string -->
     <string name="format_folder_files_count">(%d)</string>
     <string name="menu_create_folder">New Folder</string>
-    <string name="menu_export_text">Export text</string>
+    <string name="menu_export_text">导出全部便签</string>
     <string name="menu_sync">Sync</string>
     <string name="menu_sync_cancel">Cancel syncing</string>
     <string name="menu_setting">Settings</string>
@@ -132,4 +132,38 @@
         <item quantity="other"><xliff:g id="number" example="15">%1$s</xliff:g> results for \"<xliff:g id="search" example="???">%2$s</xliff:g>\"</item>
     </plurals>
 
+    <string name="menu_ai_summary">AI summary</string>
+    <string name="ai_summary_title">AI summary</string>
+    <string name="ai_summary_empty">This note is empty.</string>
+    <string name="ai_summary_error">Summary failed: %1$s</string>
+    <string name="ai_summary_loading">Generating summary...</string>
+    <string name="ai_summary_short">AI</string>
+    <string name="menu_copy_note">Copy note</string>
+    <string name="copy_note_done">Note copied</string>
+    <string name="copy_note_empty">This note is empty.</string>
+
+    <string name="menu_pin">置顶便签</string>
+    <string name="menu_unpin">取消置顶</string>
+    <string name="menu_favorite">收藏便签</string>
+    <string name="menu_unfavorite">取消收藏</string>
+    <string name="menu_sort">排序方式</string>
+    <string name="menu_trash">回收站</string>
+    <string name="menu_restore">恢复便签</string>
+    <string name="menu_delete_forever">彻底删除</string>
+    <string name="trash_title">回收站</string>
+    <string name="note_badge_pinned">置顶</string>
+    <string name="note_badge_favorite">收藏</string>
+    <string name="sort_modified">按更新时间</string>
+    <string name="sort_created">按创建时间</string>
+    <string name="sort_title">按标题</string>
+    <string name="ai_insert_body">插入正文</string>
+    <string name="ai_save_as_note">存为新便签</string>
+    <string name="ai_copy_summary">复制摘要</string>
+    <string name="ai_summary_saved">已保存为新便签</string>
+    <string name="ai_summary_inserted">摘要已插入正文</string>
+    <string name="ai_summary_save_failed">保存新便签失败</string>
+    <string name="word_count_format">%1$d 字 · 约 %2$d 分钟</string>
+    <string name="trash_restored">已恢复 %1$d 条便签</string>
 </resources>
+
+

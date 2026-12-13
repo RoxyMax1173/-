@@ -23,6 +23,8 @@ import android.app.PendingIntent;
 import android.app.SearchManager;
 import android.appwidget.AppWidgetManager;
 import android.content.ContentUris;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -33,6 +35,8 @@ import android.preference.PreferenceManager;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.TextUtils;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.text.format.DateUtils;
 import android.text.style.BackgroundColorSpan;
 import android.util.Log;
@@ -58,6 +62,7 @@ import net.micode.notes.data.Notes.TextNote;
 import net.micode.notes.model.WorkingNote;
 import net.micode.notes.model.WorkingNote.NoteSettingChangedListener;
 import net.micode.notes.tool.DataUtils;
+import net.micode.notes.tool.LlmSummaryClient;
 import net.micode.notes.tool.ResourceParser;
 import net.micode.notes.tool.ResourceParser.TextAppearanceResources;
 import net.micode.notes.ui.DateTimePickerDialog.OnDateTimeSetListener;
@@ -129,6 +134,8 @@ public class NoteEditActivity extends Activity implements OnClickListener,
     private View mFontSizeSelector;
 
     private EditText mNoteEditor;
+
+    private TextView mWordCount;
 
     private View mNoteEditorPanel;
 
@@ -293,6 +300,17 @@ public class NoteEditActivity extends Activity implements OnClickListener,
          * is not ready
          */
         showAlertHeader();
+        updateWordCount(mWorkingNote.getContent());
+    }
+
+    private void updateWordCount(String content) {
+        if (mWordCount == null) {
+            return;
+        }
+        String text = content == null ? "" : content.replace("\n", "").replace("\r", "").trim();
+        int chars = text.length();
+        int minutes = chars == 0 ? 0 : Math.max(1, (chars + 299) / 300);
+        mWordCount.setText(getString(R.string.word_count_format, chars, minutes));
     }
 
     private void showAlertHeader() {
@@ -369,9 +387,30 @@ public class NoteEditActivity extends Activity implements OnClickListener,
         mNoteHeaderHolder.tvModified = (TextView) findViewById(R.id.tv_modified_date);
         mNoteHeaderHolder.ivAlertIcon = (ImageView) findViewById(R.id.iv_alert_icon);
         mNoteHeaderHolder.tvAlertDate = (TextView) findViewById(R.id.tv_alert_date);
+        findViewById(R.id.btn_ai_summary).setOnClickListener(new OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                requestAiSummary();
+            }
+        });
         mNoteHeaderHolder.ibSetBgColor = (ImageView) findViewById(R.id.btn_set_bg_color);
         mNoteHeaderHolder.ibSetBgColor.setOnClickListener(this);
         mNoteEditor = (EditText) findViewById(R.id.note_edit_view);
+        mWordCount = (TextView) findViewById(R.id.tv_word_count);
+        mNoteEditor.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                updateWordCount(s == null ? "" : s.toString());
+            }
+        });
         mNoteEditorPanel = findViewById(R.id.sv_note_edit);
         mNoteBgColorSelector = findViewById(R.id.note_bg_color_selector);
         for (int id : sBgSelectorBtnsMap.keySet()) {
@@ -502,6 +541,16 @@ public class NoteEditActivity extends Activity implements OnClickListener,
         } else {
             menu.findItem(R.id.menu_delete_remind).setVisible(false);
         }
+        MenuItem pinItem = menu.findItem(R.id.menu_pin);
+        if (pinItem != null) {
+            pinItem.setTitle(mWorkingNote.isPinned()
+                    ? R.string.menu_unpin : R.string.menu_pin);
+        }
+        MenuItem favoriteItem = menu.findItem(R.id.menu_favorite);
+        if (favoriteItem != null) {
+            favoriteItem.setTitle(mWorkingNote.isFavorite()
+                    ? R.string.menu_unfavorite : R.string.menu_favorite);
+        }
         return true;
     }
 
@@ -526,6 +575,14 @@ public class NoteEditActivity extends Activity implements OnClickListener,
                 builder.setNegativeButton(android.R.string.cancel, null);
                 builder.show();
                 break;
+            case R.id.menu_pin:
+                mWorkingNote.setPinned(!mWorkingNote.isPinned());
+                saveNote();
+                break;
+            case R.id.menu_favorite:
+                mWorkingNote.setFavorite(!mWorkingNote.isFavorite());
+                saveNote();
+                break;
             case R.id.menu_font_size:
                 mFontSizeSelector.setVisibility(View.VISIBLE);
                 findViewById(sFontSelectorSelectionMap.get(mFontSizeId)).setVisibility(View.VISIBLE);
@@ -546,6 +603,12 @@ public class NoteEditActivity extends Activity implements OnClickListener,
                 break;
             case R.id.menu_delete_remind:
                 mWorkingNote.setAlertDate(0, false);
+                break;
+            case R.id.menu_ai_summary:
+                requestAiSummary();
+                break;
+            case R.id.menu_copy_note:
+                copyNoteToClipboard();
                 break;
             default:
                 break;
@@ -595,14 +658,8 @@ public class NoteEditActivity extends Activity implements OnClickListener,
             } else {
                 Log.d(TAG, "Wrong note id, should not happen");
             }
-            if (!isSyncMode()) {
-                if (!DataUtils.batchDeleteNotes(getContentResolver(), ids)) {
-                    Log.e(TAG, "Delete Note error");
-                }
-            } else {
-                if (!DataUtils.batchMoveToFolder(getContentResolver(), ids, Notes.ID_TRASH_FOLER)) {
-                    Log.e(TAG, "Move notes to trash folder error, should not happens");
-                }
+            if (!DataUtils.batchMoveToFolder(getContentResolver(), ids, Notes.ID_TRASH_FOLER)) {
+                Log.e(TAG, "Move note to trash folder error");
             }
         }
         mWorkingNote.markDeleted(true);
@@ -779,6 +836,111 @@ public class NoteEditActivity extends Activity implements OnClickListener,
             mNoteEditor.setText(getHighlightQueryResult(mWorkingNote.getContent(), mUserQuery));
             mEditTextList.setVisibility(View.GONE);
             mNoteEditor.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void copyNoteToClipboard() {
+        getWorkingText();
+        String content = mWorkingNote.getContent();
+        if (TextUtils.isEmpty(content) || content.trim().isEmpty()) {
+            Toast.makeText(this, R.string.copy_note_empty, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        manager.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), content));
+        Toast.makeText(this, R.string.copy_note_done, Toast.LENGTH_SHORT).show();
+    }
+
+    private void requestAiSummary() {
+        getWorkingText();
+        final String content = mWorkingNote.getContent();
+        if (TextUtils.isEmpty(content) || content.trim().isEmpty()) {
+            Toast.makeText(this, R.string.ai_summary_empty, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        Toast.makeText(this, R.string.ai_summary_loading, Toast.LENGTH_SHORT).show();
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    final String summary = LlmSummaryClient.summarize(content);
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            showAiSummaryDialog(summary);
+                        }
+                    });
+                } catch (final Exception e) {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            String message = e.getMessage();
+                            if (TextUtils.isEmpty(message)) {
+                                message = e.getClass().getSimpleName();
+                            }
+                            new AlertDialog.Builder(NoteEditActivity.this)
+                                    .setTitle(R.string.ai_summary_title)
+                                    .setMessage(getString(R.string.ai_summary_error, message))
+                                    .setPositiveButton(android.R.string.ok, null)
+                                    .show();
+                        }
+                    });
+                }
+            }
+        }).start();
+    }
+
+    private void showAiSummaryDialog(final String summary) {
+        new AlertDialog.Builder(NoteEditActivity.this)
+                .setTitle(R.string.ai_summary_title)
+                .setMessage(summary)
+                .setPositiveButton(R.string.ai_copy_summary, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        ClipboardManager manager = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                        manager.setPrimaryClip(ClipData.newPlainText(getString(R.string.app_name), summary));
+                        Toast.makeText(NoteEditActivity.this, R.string.copy_note_done, Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .setNeutralButton(R.string.ai_insert_body, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        insertSummaryIntoNote(summary);
+                    }
+                })
+                .setNegativeButton(R.string.ai_save_as_note, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        saveSummaryAsNote(summary);
+                    }
+                })
+                .show();
+    }
+
+    private void insertSummaryIntoNote(String summary) {
+        getWorkingText();
+        String body = mWorkingNote.getContent();
+        if (body == null) {
+            body = "";
+        }
+        String merged = getString(R.string.ai_summary_title) + "：\n" + summary
+                + (body.trim().isEmpty() ? "" : "\n\n" + body);
+        mWorkingNote.setCheckListMode(0);
+        mWorkingNote.setWorkingText(merged);
+        mNoteEditor.setText(merged);
+        mNoteEditor.setSelection(merged.length());
+        saveNote();
+        Toast.makeText(this, R.string.ai_summary_inserted, Toast.LENGTH_SHORT).show();
+    }
+
+    private void saveSummaryAsNote(String summary) {
+        WorkingNote note = WorkingNote.createEmptyNote(this, Notes.ID_ROOT_FOLDER,
+                -1, Notes.TYPE_WIDGET_INVALIDE, 0);
+        note.setWorkingText(summary);
+        if (note.saveNote()) {
+            Toast.makeText(this, R.string.ai_summary_saved, Toast.LENGTH_SHORT).show();
+        } else {
+            Toast.makeText(this, R.string.ai_summary_save_failed, Toast.LENGTH_SHORT).show();
         }
     }
 

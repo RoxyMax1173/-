@@ -35,6 +35,10 @@ import net.micode.notes.data.Notes.NoteColumns;
 import net.micode.notes.data.NotesDatabaseHelper.TABLE;
 
 
+/**
+ * 便签应用的 ContentProvider：用 UriMatcher 把 note/data/search 等 URI 分发到 SQLite CRUD。
+ * 所有查询最终由 NotesDatabaseHelper 打开数据库，调用方通过 ContentResolver 访问。
+ */
 public class NotesProvider extends ContentProvider {
     private static final UriMatcher mMatcher;
 
