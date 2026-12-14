@@ -300,7 +300,27 @@ public class NoteEditActivity extends Activity implements OnClickListener,
          * is not ready
          */
         showAlertHeader();
-        updateWordCount(mWorkingNote.getContent());
+        if (mWorkingNote.getCheckListMode() == TextNote.MODE_CHECK_LIST) {
+            updateWordCountFromList();
+        } else {
+            updateWordCount(mWorkingNote.getContent());
+        }
+    }
+
+    private void updateWordCountFromList() {
+        if (mEditTextList == null) {
+            return;
+        }
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < mEditTextList.getChildCount(); i++) {
+            View view = mEditTextList.getChildAt(i);
+            NoteEditText edit = (NoteEditText) view.findViewById(R.id.et_edit_text);
+            if (i > 0) {
+                text.append('\n');
+            }
+            text.append(edit.getText());
+        }
+        updateWordCount(text.toString());
     }
 
     private void updateWordCount(String content) {
@@ -727,6 +747,7 @@ public class NoteEditActivity extends Activity implements OnClickListener,
         edit.append(text);
         edit.requestFocus();
         edit.setSelection(length);
+        updateWordCountFromList();
     }
 
     public void onEditTextEnter(int index, String text) {
@@ -746,6 +767,7 @@ public class NoteEditActivity extends Activity implements OnClickListener,
             ((NoteEditText) mEditTextList.getChildAt(i).findViewById(R.id.et_edit_text))
                     .setIndex(i);
         }
+        updateWordCountFromList();
     }
 
     private void switchToListMode(String text) {
@@ -763,6 +785,7 @@ public class NoteEditActivity extends Activity implements OnClickListener,
 
         mNoteEditor.setVisibility(View.GONE);
         mEditTextList.setVisibility(View.VISIBLE);
+        updateWordCountFromList();
     }
 
     private Spannable getHighlightQueryResult(String fullText, String userQuery) {
@@ -810,6 +833,20 @@ public class NoteEditActivity extends Activity implements OnClickListener,
         edit.setOnTextViewChangeListener(this);
         edit.setIndex(index);
         edit.setText(getHighlightQueryResult(item, mUserQuery));
+        edit.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                updateWordCountFromList();
+            }
+        });
         return view;
     }
 
